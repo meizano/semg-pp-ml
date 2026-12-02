@@ -5,7 +5,7 @@ Uses Pydantic v2 for validation and YAML for file-based config.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Literal, Dict, Any, List, get_origin
+from typing import Literal, Dict, Any, List, Optional, get_origin
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 import yaml
 
@@ -22,7 +22,20 @@ class _Base(BaseModel):
 DEFAULT_DATA_ROOT = Path("data/ninapro_db8")
 
 
+class AcquisitionSettings(_Base):
+    """Settings for the semg-acquisition CSV source (used when ``dataset.source = acquisition``)."""
+
+    fs: int = 1000                  # Hz; the device samples at 1000 Hz
+    window_samples: int = 200       # 200 ms
+    step_samples: int = 100         # 100 ms
+    trim_ms: int = 100              # onset/offset trimming of each phase run
+    drop_transitions: bool = True
+    purity_threshold: float = 0.9
+    test_repetition: Optional[int] = None  # held-out repetition; None = the highest one
+
+
 class DatasetConfig(_Base):
+    source: Literal["ninapro", "acquisition"] = "ninapro"
     root: Path = DEFAULT_DATA_ROOT
     train_dir: str = "train"        # relative to root, or an absolute path
     eval_dir: str = "evaluation"    # optional; used only if it contains .mat files
@@ -31,6 +44,7 @@ class DatasetConfig(_Base):
     n_channels: int = 6
     classes: List[int] = [0, 1, 2, 3, 4, 5]
     n_classes: int = 6
+    acquisition: AcquisitionSettings = Field(default_factory=AcquisitionSettings)
 
     @field_validator("root", mode="before")
     @classmethod

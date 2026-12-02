@@ -31,6 +31,8 @@ def _build_config(args: argparse.Namespace) -> ExperimentConfig:
         overrides.append(f"dataset.root={Path(args.data_dir).as_posix()}")
     if getattr(args, "output", None):
         overrides.append(f"output_dir={Path(args.output).as_posix()}")
+    if getattr(args, "dataset", None):
+        overrides.append(f"dataset.source={args.dataset}")
     for flag, key in (("prep", "preprocessing.method"), ("model", "model.type"),
                       ("epochs", "training.epochs"), ("batch_size", "training.batch_size")):
         value = getattr(args, flag, None)
@@ -143,6 +145,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--model", help="model type (e.g. svm, rf, cnn1d, lstm, transformer)")
     p.add_argument("--epochs", type=int, help="training epochs (deep models)")
     p.add_argument("--batch-size", type=int, dest="batch_size", help="batch size (deep models)")
+    p.add_argument("--dataset", choices=["ninapro", "acquisition"],
+                   help="data source: ninapro (.mat files) or acquisition (semg-acquisition CSV folder "
+                        "given by --data-dir); acquisition uses raw windows for now")
     p.add_argument("--no-save", action="store_true", help="do not save the trained model")
     p.add_argument("--no-viz", action="store_true", help="skip plots")
     p.set_defaults(func=cmd_train)

@@ -19,6 +19,7 @@ from typing import Any, Dict, Optional
 import numpy as np
 
 from ..config import ExperimentConfig
+from ..data.acquisition_dataset import prepare_acquisition_dataset
 from ..metrics.classification import compute_all_classification_metrics
 from ..models.registry import (
     build_model, count_params, is_classical_model, merge_hyperparameters, save_model,
@@ -65,6 +66,14 @@ def prepare_dataset_for_prep(
     still used for preprocessing and caching, so the cache key stays correct.
     """
     config = config.model_copy(deep=True)
+    if config.dataset.source == "acquisition":
+        # Phase 1: acquisition data is raw ADC windows. Filters are not applied yet
+        # (deployable filter chain is Phase 2), so any requested method is reported as raw.
+        if prep_method != "raw":
+            print(f"[NOTE] dataset.source=acquisition uses raw windows; "
+                  f"preprocessing '{prep_method}' is not applied and is reported as 'raw'.")
+        return prepare_acquisition_dataset(
+            config.dataset.root, config.dataset.acquisition, method=label or "raw")
     config.preprocessing.method = prep_method
     prep_data = PreprocessingPipeline(config).prepare_for_training(method=prep_method)
     if label is not None:
@@ -96,7 +105,7 @@ def train_and_evaluate(
         classical = is_classical_model(model_type)
 
         # Build
-        input_shape = (config.signal.window_size, config.dataset.n_channels)
+        input_shape = tuple(X_tr.shape[1:])  # window length and channels come from the data
         model_params = merge_hyperparameters(model_type, config.model.model_dump())
         model = build_model(model_type, input_shape, n_classes, config.training.lr, model_params)
         n_params, trainable_params, _ = count_params(model)
