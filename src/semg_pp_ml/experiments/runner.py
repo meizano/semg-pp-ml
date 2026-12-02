@@ -67,13 +67,15 @@ def prepare_dataset_for_prep(
     """
     config = config.model_copy(deep=True)
     if config.dataset.source == "acquisition":
-        # Phase 1: acquisition data is raw ADC windows. Filters are not applied yet
-        # (deployable filter chain is Phase 2), so any requested method is reported as raw.
-        if prep_method != "raw":
-            print(f"[NOTE] dataset.source=acquisition uses raw windows; "
-                  f"preprocessing '{prep_method}' is not applied and is reported as 'raw'.")
+        # Acquisition data: "raw" (ADC counts) or "deployable" (causal device filter).
+        # Any other method is not applied and is reported as raw.
+        deployable = prep_method == "deployable"
+        if prep_method not in ("raw", "deployable"):
+            print(f"[NOTE] dataset.source=acquisition supports 'raw' and 'deployable'; "
+                  f"'{prep_method}' is not applied and is reported as 'raw'.")
+        method = label or ("deployable" if deployable else "raw")
         return prepare_acquisition_dataset(
-            config.dataset.root, config.dataset.acquisition, method=label or "raw")
+            config.dataset.root, config.dataset.acquisition, method=method, deployable=deployable)
     config.preprocessing.method = prep_method
     prep_data = PreprocessingPipeline(config).prepare_for_training(method=prep_method)
     if label is not None:

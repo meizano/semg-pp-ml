@@ -72,3 +72,27 @@ def test_cli_train_on_acquisition_csv(folder, tmp_path, capsys):
     assert code == 0, out
     assert "Accuracy" in out
     assert (tmp_path / "out" / "result_svm_raw.json").exists()
+
+
+def test_deployable_route_filters_and_labels_method(folder):
+    cfg = ExperimentConfig()
+    cfg.dataset.source = "acquisition"
+    cfg.dataset.root = folder
+    cfg.dataset.acquisition = SETTINGS
+    raw = prepare_dataset_for_prep(cfg, "raw")
+    dep = prepare_dataset_for_prep(cfg, "deployable")
+    assert dep["method"] == "deployable"
+    assert dep["X_tr"].shape == raw["X_tr"].shape
+    assert not np.allclose(dep["X_tr"], raw["X_tr"])  # the filter changed the signal
+
+
+def test_deployable_is_rejected_for_ninapro_data():
+    from semg_pp_ml.preprocessing.filters import apply_preprocessing
+    from semg_pp_ml.config.models import PreprocessingConfig
+    with pytest.raises(ValueError, match="acquisition"):
+        apply_preprocessing(np.zeros((10, 6)), 2000, "deployable", PreprocessingConfig())
+
+
+def test_offline_only_methods_are_tagged():
+    from semg_pp_ml.config.models import OFFLINE_ONLY_METHODS
+    assert {"butterworth", "butterworth_kalman", "notch", "vmd", "wavelet"} == set(OFFLINE_ONLY_METHODS)

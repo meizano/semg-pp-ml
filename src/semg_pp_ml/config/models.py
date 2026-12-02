@@ -126,7 +126,12 @@ PreprocessingMethod = Literal[
     "vmd",
     "wavelet",
     "notch",
+    "deployable",  # causal filter chain of the device (acquisition data only)
 ]
+
+# Methods that cannot run on the device. butterworth, butterworth_kalman and notch use
+# filtfilt (zero-phase, needs future samples); vmd and wavelet are batch decompositions.
+OFFLINE_ONLY_METHODS = ("butterworth", "butterworth_kalman", "notch", "vmd", "wavelet")
 
 
 class PreprocessingConfig(_Base):

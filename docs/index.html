@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>semg-pp-ml</title>
+<meta name="description" content="Preprocessing, training and int8 export for the sEMG gesture model (thesis).">
+<style>
+:root { --fg:#1d232b; --muted:#5b6672; --bg:#ffffff; --accent:#1f6feb; --card:#f4f6f8; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fg:#e6edf3; --muted:#9aa7b4; --bg:#0d1117; --accent:#58a6ff; --card:#161b22; } }
+:root[data-theme="dark"] { --fg:#e6edf3; --muted:#9aa7b4; --bg:#0d1117; --accent:#58a6ff; --card:#161b22; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+main { max-width:760px; margin:0 auto; padding:32px 16px 64px; }
+h1 { margin:0 0 8px; font-size:1.8rem; }
+p.lead { color:var(--muted); margin:0 0 24px; }
+a { color:var(--accent); }
+.card { background:var(--card); border-radius:10px; padding:16px 18px; margin:12px 0; }
+code { font-size:.92em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>semg-pp-ml</h1>
+  <p class="lead">Preprocessing, training and int8 export for the sEMG finger-palm gesture model. Part of the thesis repositories.</p>
+
+  <div class="card">
+    <strong>Data</strong> (Phase 1)<br>
+    Loads semg-acquisition CSV folders, labels samples, cuts 200 ms windows and splits by repetition, session or subject.
+  </div>
+  <div class="card">
+    <strong>Deployable filter</strong> (Phase 2)<br>
+    Causal high-pass 20 Hz, notch 50 Hz and low-pass 150 Hz, matching the device firmware. Checked against the C++ code by a golden test.
+  </div>
+  <div class="card">
+    <strong>Models and export</strong> (Phases 3 to 5)<br>
+    Tiny models, int8 export to the device headers, and grid search. Not yet complete.
+  </div>
+
+  <h2>Documentation</h2>
+  <ul>
+    <li><a href="deployable.md">Deployable preprocessing and golden test</a></li>
+    <li><a href="getting-started.md">Getting started</a> and <a href="cli.md">command line</a></li>
+    <li><a href="configuration.md">Configuration</a></li>
+  </ul>
+  <p class="lead">Repository: <a href="https://github.com/meizano/semg-pp-ml">meizano/semg-pp-ml</a></p>
+</main>
+</body>
+</html>

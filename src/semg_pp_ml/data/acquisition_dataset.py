@@ -4,7 +4,8 @@ The result has the same keys the trainer already uses (``X_tr``, ``y_tr`` one-ho
 ``X_te``, ``y_te``, ``le``, ``n_classes``, ``method``, ``preprocessing_result``), so the
 NinaPro and acquisition sources share one training path.
 
-Phase 1 uses raw ADC windows only. The deployable filter chain is added in Phase 2.
+Raw ADC windows by default. ``deployable=True`` applies the causal device filter
+(plan Phase 2) to each session before windowing.
 """
 from __future__ import annotations
 
@@ -31,7 +32,7 @@ def to_acquisition_config(settings: AcquisitionSettings) -> AcquisitionConfig:
 
 
 def prepare_acquisition_dataset(folder: Union[str, Path], settings: AcquisitionSettings,
-                                method: str = "raw") -> Dict[str, Any]:
+                                method: str = "raw", deployable: bool = False) -> Dict[str, Any]:
     """Read, label and window the CSV folder, split by repetition, scale, one-hot encode.
 
     The held-out test set is one repetition of every gesture (all participants and
@@ -39,7 +40,7 @@ def prepare_acquisition_dataset(folder: Union[str, Path], settings: AcquisitionS
     repetition and each repetition is one trial in one session.
     """
     cfg = to_acquisition_config(settings)
-    ws, mapping = load_windows(folder, cfg)
+    ws, mapping = load_windows(folder, cfg, deployable=deployable)
     if len(ws.y) == 0:
         raise ValueError(f"no usable windows in {folder} (check phases, trim_ms and purity_threshold)")
 
