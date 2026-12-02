@@ -78,6 +78,7 @@ def prepare_acquisition_dataset(folder: Union[str, Path], settings: AcquisitionS
         "n_classes": n_classes,
         "mapping": mapping,
         "test_repetition": test_rep,
+        "scaler": scaler,  # fit on training windows; the device needs its mean and std
         "preprocessing_result": SimpleNamespace(metrics={
             "n_train_windows": int(len(y_tr_raw)),
             "n_test_windows": int(len(y_te_raw)),

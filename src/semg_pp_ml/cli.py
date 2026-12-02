@@ -87,6 +87,22 @@ def cmd_train(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_export_tinyml(args: argparse.Namespace) -> int:
+    from .export.tinyml import export_tinyml
+    args.dataset = "acquisition"  # the device model is trained on semg-acquisition data
+    config = _build_config(args)
+    if args.epochs:
+        config.training.epochs = args.epochs
+    out_dir = Path(config.output_dir) / f"export_{args.model}_{args.prep}"
+    report = export_tinyml(config, args.model, args.prep, out_dir, n_test_vectors=args.test_vectors)
+    verdict = "PASS" if report["within_2pct"] else "FAIL"
+    print(f"\n[EXPORT] float {report['accuracy_float'] * 100:.2f}%  int8 {report['accuracy_int8'] * 100:.2f}%  "
+          f"gap {report['accuracy_gap_pct_points']:.2f} points ({verdict})")
+    print(f"[EXPORT] flash {report['tflite_bytes']} bytes, {report['params']} params, "
+          f"{report['macs_per_window']} MACs  ->  {out_dir}")
+    return 0 if report["within_2pct"] else 1
+
+
 def cmd_grid(args: argparse.Namespace) -> int:
     from .config import load_grid_config
     from .experiments.grid_search import run_grid_search_optimized
@@ -163,6 +179,18 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--parallel", action="store_true", help="train models in parallel processes")
     p.add_argument("--workers", type=int, default=2, help="max parallel workers (default 2)")
     p.set_defaults(func=cmd_grid)
+
+    p = sub.add_parser("export-tinyml",
+                       help="train a tiny model on acquisition data and write TFLite int8 + C headers")
+    _add_config_flags(p)
+    p.add_argument("--model", default="tiny_cnn", help="tiny_cnn (default)")
+    p.add_argument("--prep", default="deployable",
+                   choices=["raw", "deployable", "deployable_kalman"],
+                   help="input preprocessing (default: deployable)")
+    p.add_argument("--epochs", type=int, help="training epochs")
+    p.add_argument("--test-vectors", type=int, default=13, dest="test_vectors",
+                   help="number of test windows written to test_vectors.h (default 13)")
+    p.set_defaults(func=cmd_export_tinyml)
 
     p = sub.add_parser("augment", help="generate or augment sEMG windows (see semg augment -h)",
                        add_help=False)

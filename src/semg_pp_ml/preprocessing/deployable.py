@@ -37,6 +37,8 @@ def _biquad(b0, b1, b2, a0, a1, a2) -> np.ndarray:
 
 
 def _rbj(kind: str, fs: float, f0: float, q: float) -> np.ndarray:
+    if not 0 < f0 < fs / 2:
+        raise ValueError(f"{kind} at {f0} Hz needs a sample rate above {2 * f0:g} Hz (got {fs:g})")
     w = 2.0 * math.pi * f0 / fs
     c, al = math.cos(w), math.sin(w) / (2.0 * q)
     if kind == "lowpass":

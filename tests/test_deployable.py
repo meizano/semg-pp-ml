@@ -119,6 +119,11 @@ def test_kalman_smooths_white_noise():
     assert np.std(smooth) < np.std(plain)
 
 
+def test_filter_refuses_sample_rate_below_its_cutoffs():
+    with pytest.raises(ValueError, match="sample rate"):
+        DeployableFilter(200)  # the 150 Hz low-pass is above the 100 Hz Nyquist limit
+
+
 def test_causal_output_does_not_depend_on_future_samples():
     raw = _recording(n=1200)
     full = filter_recording(raw, FS)

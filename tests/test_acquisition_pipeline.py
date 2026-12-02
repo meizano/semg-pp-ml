@@ -8,7 +8,7 @@ from semg_pp_ml.data.acquisition_dataset import prepare_acquisition_dataset
 from semg_pp_ml.data.synthetic_acquisition import write_synthetic_dataset
 from semg_pp_ml.experiments.runner import prepare_dataset_for_prep
 
-FS = 200
+FS = 1000  # the device rate; the deployable filter cannot run below about 300 Hz
 SETTINGS = AcquisitionSettings(fs=FS, window_samples=40, step_samples=20, trim_ms=20,
                                purity_threshold=0.9)
 SMALL = ["--set", f"dataset.acquisition.fs={FS}", "--set", "dataset.acquisition.window_samples=40",
@@ -83,6 +83,7 @@ def test_deployable_route_filters_and_labels_method(folder):
     dep = prepare_dataset_for_prep(cfg, "deployable")
     assert dep["method"] == "deployable"
     assert dep["X_tr"].shape == raw["X_tr"].shape
+    assert np.isfinite(dep["X_tr"]).all()
     assert not np.allclose(dep["X_tr"], raw["X_tr"])  # the filter changed the signal
 
 
