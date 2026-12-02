@@ -94,6 +94,8 @@ def cmd_grid(args: argparse.Namespace) -> int:
         grid.preps = args.preps
     if args.models:
         grid.models = args.models
+    if args.orders:
+        grid.butterworth_orders = args.orders
     result = run_grid_search_optimized(
         config, grid, skip_visualization=args.no_viz,
         parallel=args.parallel, max_workers=args.workers,
@@ -150,6 +152,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--grid-config", help="YAML with preps / models / exclude_pairs")
     p.add_argument("--preps", nargs="+", help="override preprocessing methods")
     p.add_argument("--models", nargs="+", help="override models")
+    p.add_argument("--orders", nargs="+", type=int, metavar="N",
+                   help="Butterworth filter orders to sweep, e.g. --orders 2 4 6 8")
     p.add_argument("--no-viz", action="store_true", help="skip plots")
     p.add_argument("--parallel", action="store_true", help="train models in parallel processes")
     p.add_argument("--workers", type=int, default=2, help="max parallel workers (default 2)")

@@ -33,6 +33,20 @@ exclude_pairs:
 
 A preprocessing method whose models are all excluded is skipped entirely.
 
+## Sweeping Butterworth orders
+
+To compare filter orders, list them in `butterworth_orders` or pass `--orders`:
+
+```bash
+semg grid --preps butterworth butterworth_kalman --models cnn1d cnn2d --orders 2 4 6 8 --set training.epochs=30
+```
+
+Each order becomes its own preprocessing label (`butterworth_o2`, `butterworth_o4`, ...). They appear as separate rows in `grid_search_summary.csv`, and model files and result files are named with the label, so they do not overwrite each other. Notes:
+
+- The order is the design order given to `scipy.signal.butter`. Because the filter runs forwards and backwards (`filtfilt`), the effective response is twice that order.
+- Orders 2–8 were checked for numerical stability at 2 kHz with the default 10–400 Hz band.
+- Each order needs its own preprocessing pass over the data, so a sweep takes longer than a single run.
+
 ## Running in parallel
 
 ```bash

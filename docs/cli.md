@@ -92,6 +92,7 @@ semg grid --preps vmd --models cnn1d lstm --parallel --workers 2
 | `--grid-config FILE` | YAML with `preps`, `models` and `exclude_pairs`. Without it, built-in defaults are used. |
 | `--preps M [M ...]` | Override the preprocessing methods. |
 | `--models M [M ...]` | Override the models. |
+| `--orders N [N ...]` | Sweep Butterworth filter orders, e.g. `--orders 2 4 6 8`. Applies to `butterworth` and `butterworth_kalman`. Each order is a separate row, labelled `butterworth_o2`, `butterworth_o4`, and so on. |
 | `--parallel` | Train models in parallel processes (classical models benefit most). |
 | `--workers N` | Number of parallel workers. Default 2. |
 | `--no-viz` | Skip plots. |

@@ -1,16 +1,18 @@
 """
 Grid search over preprocessing methods x models.
 
-Preprocessing and windowing run once per method; every valid model is then trained
-on that prepared data (see ``runner.train_and_evaluate``).
+Preprocessing and windowing run once per method (and once per Butterworth order when a
+sweep is configured); every valid model is then trained on that prepared data (see
+``runner.train_and_evaluate``).
 """
 from __future__ import annotations
 
+import json
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 import pandas as pd
 
@@ -56,6 +58,24 @@ def _best_by_metric(results: List[ExperimentResult]) -> Dict[str, ExperimentResu
     return best
 
 
+def _variants(
+    config: ExperimentConfig, prep: str, orders: List[int]
+) -> Iterator[Tuple[str, ExperimentConfig]]:
+    """Yield ``(label, config)`` for one preprocessing method.
+
+    Without Butterworth orders, or for a method that does not use Butterworth, there is one
+    variant labelled with the method name. Otherwise there is one variant per order, labelled
+    e.g. ``butterworth_o2``, with that order written into a copy of the config.
+    """
+    if not orders or "butterworth" not in prep:
+        yield prep, config
+        return
+    for order in orders:
+        cfg = config.model_copy(deep=True)
+        cfg.preprocessing.butterworth.order = order
+        yield f"{prep}_o{order}", cfg
+
+
 def run_grid_search_optimized(
     config: ExperimentConfig,
     grid_config: Optional[GridSearchConfig] = None,
@@ -64,6 +84,9 @@ def run_grid_search_optimized(
     max_workers: int = 2,
 ) -> GridSearchResult:
     """Run every (preprocessing, model) pair that is not excluded.
+
+    If ``grid_config.butterworth_orders`` is set, each Butterworth-based preprocessing method is
+    run once per order (labels such as ``butterworth_o4``).
 
     Failures are recorded per pair (``status == "FAILED"``) and do not stop the search.
     The summary is written to ``<output_dir>/grid_search_summary.csv``.
@@ -75,6 +98,7 @@ def run_grid_search_optimized(
     output_dir.mkdir(parents=True, exist_ok=True)
 
     print(f"\n{'#' * 70}\n# GRID SEARCH\n# Preprocessing: {grid_config.preps}\n"
+          f"# Butterworth orders: {grid_config.butterworth_orders or 'config default'}\n"
           f"# Models:        {grid_config.models}\n# Excluded:      {grid_config.exclude_pairs}\n"
           f"# Parallel:      {parallel} (workers={max_workers})\n{'#' * 70}")
 
@@ -87,34 +111,35 @@ def run_grid_search_optimized(
             print(f"\n[SKIP PREP] All models excluded for '{prep}'")
             continue
 
-        print(f"\n{'=' * 70}\n[PREP] {prep.upper()}\n{'=' * 70}")
-        try:
-            prep_data = prepare_dataset_for_prep(config, prep)
-        except Exception as e:  # noqa: BLE001
-            print(f"[ERROR PREP] Failed to prepare data for '{prep}': {e}")
-            results += [ExperimentResult.failed(config, m, prep, f"Prep failed: {e}") for m in models]
-            continue
-        print(f"  Train: {prep_data['X_tr'].shape}, Test: {prep_data['X_te'].shape}")
+        for label, prep_config in _variants(config, prep, grid_config.butterworth_orders):
+            print(f"\n{'=' * 70}\n[PREP] {label.upper()}\n{'=' * 70}")
+            try:
+                prep_data = prepare_dataset_for_prep(prep_config, prep, label=label)
+            except Exception as e:  # noqa: BLE001
+                print(f"[ERROR PREP] Failed to prepare data for '{label}': {e}")
+                results += [ExperimentResult.failed(prep_config, m, label, f"Prep failed: {e}") for m in models]
+                continue
+            print(f"  Train: {prep_data['X_tr'].shape}, Test: {prep_data['X_te'].shape}")
 
-        if parallel and len(models) > 1:
-            with ProcessPoolExecutor(max_workers=min(max_workers, len(models))) as pool:
-                futures = {
-                    pool.submit(train_and_evaluate, config, prep_data, m,
-                                skip_visualization=skip_visualization, verbose=0): m
-                    for m in models
-                }
-                for future in as_completed(futures):
-                    m = futures[future]
-                    try:
-                        results.append(future.result())
-                    except Exception as e:  # noqa: BLE001 - e.g. worker crash
-                        results.append(ExperimentResult.failed(config, m, prep, str(e)))
-        else:
-            for m in models:
-                print(f"\n  [MODEL] {m.upper()} on {prep.upper()}")
-                results.append(train_and_evaluate(
-                    config, prep_data, m, skip_visualization=skip_visualization, verbose=0
-                ))
+            if parallel and len(models) > 1:
+                with ProcessPoolExecutor(max_workers=min(max_workers, len(models))) as pool:
+                    futures = {
+                        pool.submit(train_and_evaluate, prep_config, prep_data, m,
+                                    skip_visualization=skip_visualization, verbose=0): m
+                        for m in models
+                    }
+                    for future in as_completed(futures):
+                        m = futures[future]
+                        try:
+                            results.append(future.result())
+                        except Exception as e:  # noqa: BLE001 - e.g. worker crash
+                            results.append(ExperimentResult.failed(prep_config, m, label, str(e)))
+            else:
+                for m in models:
+                    print(f"\n  [MODEL] {m.upper()} on {label.upper()}")
+                    results.append(train_and_evaluate(
+                        prep_config, prep_data, m, skip_visualization=skip_visualization, verbose=0
+                    ))
 
     total_time = time.perf_counter() - start
     df = _summary_frame(results)
@@ -156,7 +181,6 @@ def run_grid_search_cli(
 
 def save_grid_json(result: GridSearchResult, output_dir: Path) -> Path:
     """Write grid_search_results.json: totals, settings and the best run per metric."""
-    import json
     out = Path(output_dir) / "grid_search_results.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w", encoding="utf-8") as f:

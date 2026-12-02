@@ -127,7 +127,14 @@ models:                     # models to train on each method
 exclude_pairs:              # (method, model) pairs to skip
   - ["raw", "svm"]
   - ["raw", "knn"]
+butterworth_orders:         # optional: Butterworth orders to sweep (1-10)
+  - 2
+  - 4
+  - 6
+  - 8
 ```
+
+`butterworth_orders` runs each Butterworth-based method once per order. Leave it empty to use `preprocessing.butterworth.order` only. Each order is cached separately.
 
 Excluded pairs are skipped without running. A method whose models are all excluded is not preprocessed at all.
 

@@ -55,11 +55,21 @@ class ExperimentResult:
         )
 
 
-def prepare_dataset_for_prep(config: ExperimentConfig, prep_method: str) -> Dict[str, Any]:
-    """Run preprocessing and windowing once for ``prep_method`` (uses the on-disk cache)."""
+def prepare_dataset_for_prep(
+    config: ExperimentConfig, prep_method: str, label: Optional[str] = None
+) -> Dict[str, Any]:
+    """Run preprocessing and windowing once for ``prep_method`` (uses the on-disk cache).
+
+    ``label`` renames the method in the returned data and in all results, for example
+    ``butterworth_o2`` when a Butterworth order sweep is running. The real method name is
+    still used for preprocessing and caching, so the cache key stays correct.
+    """
     config = config.model_copy(deep=True)
     config.preprocessing.method = prep_method
-    return PreprocessingPipeline(config).prepare_for_training(method=prep_method)
+    prep_data = PreprocessingPipeline(config).prepare_for_training(method=prep_method)
+    if label is not None:
+        prep_data["method"] = label
+    return prep_data
 
 
 def train_and_evaluate(
@@ -108,6 +118,7 @@ def train_and_evaluate(
                 epochs=config.training.epochs,
                 batch_size=config.training.batch_size,
                 verbose=verbose,
+                patience=config.training.patience,
             )
             train_time = time.perf_counter() - t0
             epochs_run = len(history.history["loss"])

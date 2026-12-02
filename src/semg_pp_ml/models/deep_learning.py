@@ -25,7 +25,8 @@ class PyTorchModelWrapper:
         self.criterion = nn.CrossEntropyLoss()
         self.history = {'loss': [], 'val_loss': [], 'accuracy': [], 'val_accuracy': []}
 
-    def fit(self, X: np.ndarray, y: np.ndarray, validation_split: float = 0.2, epochs: int = 50, batch_size: int = 32, callbacks: List = None, verbose: int = 1):
+    def fit(self, X: np.ndarray, y: np.ndarray, validation_split: float = 0.2, epochs: int = 50, batch_size: int = 32, callbacks: List = None, verbose: int = 1, patience: int = 10):
+        """Train with early stopping on validation loss. patience <= 0 disables early stopping."""
         if y.ndim > 1:
             y_labels = np.argmax(y, axis=1)
         else:
@@ -57,7 +58,6 @@ class PyTorchModelWrapper:
         val_loader = DataLoader(val_dataset, batch_size=batch_size, shuffle=False)
 
         best_val_loss = float('inf')
-        patience = 10
         patience_counter = 0
         best_weights = None
 
@@ -124,7 +124,7 @@ class PyTorchModelWrapper:
                 best_weights = {k: v.cpu().clone() for k, v in self.net.state_dict().items()}
             else:
                 patience_counter += 1
-                if patience_counter >= patience:
+                if patience > 0 and patience_counter >= patience:
                     if verbose > 0:
                         print(f"Early stopping triggered at epoch {epoch+1}")
                     break

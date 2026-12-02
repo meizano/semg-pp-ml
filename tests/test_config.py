@@ -88,3 +88,15 @@ def test_grid_config_loader(tmp_path):
     p.write_text("preps: [raw]\nmodels: [svm]\nexclude_pairs: []\n", encoding="utf-8")
     g = load_grid_config(p)
     assert g.preps == ["raw"] and g.models == ["svm"]
+
+
+@pytest.mark.parametrize("orders", [[0], [11], [2, 2]])
+def test_grid_butterworth_orders_are_validated(orders):
+    from semg_pp_ml.config import GridSearchConfig
+    with pytest.raises(ValueError):
+        GridSearchConfig(butterworth_orders=orders)
+
+
+def test_grid_butterworth_orders_default_is_empty():
+    from semg_pp_ml.config import GridSearchConfig
+    assert GridSearchConfig().butterworth_orders == []

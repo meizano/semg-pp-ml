@@ -60,3 +60,17 @@ def test_grid_search_exclusions_and_failure_isolation(cfg):
     assert not any(p == "raw" and m in ("svm", "knn") for p, m, _ in pairs)
     assert (cfg.output_dir / "grid_search_summary.csv").exists()
     assert "accuracy" in result.best_by_metric
+
+
+def test_grid_search_sweeps_butterworth_orders(cfg):
+    grid = GridSearchConfig(
+        preps=["raw", "butterworth"],
+        models=["svm"],
+        exclude_pairs=[["raw", "svm"]],
+        butterworth_orders=[2, 4],
+    )
+    result = run_grid_search_optimized(cfg, grid, skip_visualization=True)
+    labels = sorted(r.prep_method for r in result.results)
+    assert labels == ["butterworth_o2", "butterworth_o4"]          # raw is excluded for svm
+    assert all(r.status == "OK" for r in result.results), [r.error for r in result.results]
+    assert "butterworth_o2" in result.summary_df["prep"].tolist()

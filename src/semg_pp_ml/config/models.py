@@ -227,8 +227,21 @@ class GridSearchConfig(_Base):
     exclude_pairs: List[List[str]] = Field(default_factory=lambda: [
         ["raw", "lda"], ["raw", "svm"], ["raw", "knn"], ["raw", "nb"]
     ])
+    # Butterworth filter orders to sweep. Applies to preps that use Butterworth
+    # (butterworth, butterworth_kalman). Empty = use preprocessing.butterworth.order only.
+    butterworth_orders: List[int] = Field(default_factory=list)
     skip_visualization: bool = False
     max_parallel: int = 2
+
+    @field_validator("butterworth_orders")
+    @classmethod
+    def _check_orders(cls, orders: List[int]) -> List[int]:
+        for o in orders:
+            if not 1 <= o <= 10:
+                raise ValueError(f"butterworth order must be between 1 and 10, got {o}")
+        if len(set(orders)) != len(orders):
+            raise ValueError(f"butterworth_orders contains duplicates: {orders}")
+        return orders
 
 
 # =============================================================================

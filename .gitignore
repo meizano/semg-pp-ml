@@ -6,3 +6,7 @@ __pycache__/
 outputs/
 semg_api.db
 *.egg-info/
+
+# Local agent instructions (not shared)
+AGENTS.md
+CLAUDE.md

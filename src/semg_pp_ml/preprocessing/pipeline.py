@@ -269,9 +269,13 @@ class PreprocessingPipeline:
 
         _, labels_raw, glove_raw = self._load_raw(self.config.dataset.train_path)
 
-        # Windowing
+        # Windowing. With an evaluation folder, the scaler fitted on the training folder is applied
+        # to the evaluation data (no leakage). Without one, windows are built from the unscaled
+        # signal and the scaler is fitted on the training windows only (see the split below).
+        has_eval_data = has_eval and emg_eval_raw.size > 0
+        source = result.emg_scaled if has_eval_data else result.emg_processed
         X_train, y_train, glove_train = sliding_window(
-            result.emg_scaled, labels_raw,
+            source, labels_raw,
             self.config.signal.window_size, self.config.signal.overlap,
             self.config.dataset.classes, glove_raw
         )
@@ -313,6 +317,12 @@ class PreprocessingPipeline:
                 self.config.training.random_state,
                 glove_train
             )
+            # Fit the scaling on training windows only, then apply it to both splits.
+            n_ch = X_tr.shape[-1]
+            flat = X_tr.reshape(-1, n_ch)
+            mu, sd = flat.mean(axis=0), flat.std(axis=0) + 1e-12
+            X_tr = (X_tr - mu) / sd
+            X_te = (X_te - mu) / sd
 
         return {
             'X_tr': X_tr, 'y_tr': y_tr,
