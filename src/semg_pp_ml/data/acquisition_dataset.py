@@ -32,7 +32,8 @@ def to_acquisition_config(settings: AcquisitionSettings) -> AcquisitionConfig:
 
 
 def prepare_acquisition_dataset(folder: Union[str, Path], settings: AcquisitionSettings,
-                                method: str = "raw", deployable: bool = False) -> Dict[str, Any]:
+                                method: str = "raw", deployable: bool = False,
+                                kalman=None) -> Dict[str, Any]:
     """Read, label and window the CSV folder, split by repetition, scale, one-hot encode.
 
     The held-out test set is one repetition of every gesture (all participants and
@@ -40,7 +41,7 @@ def prepare_acquisition_dataset(folder: Union[str, Path], settings: AcquisitionS
     repetition and each repetition is one trial in one session.
     """
     cfg = to_acquisition_config(settings)
-    ws, mapping = load_windows(folder, cfg, deployable=deployable)
+    ws, mapping = load_windows(folder, cfg, deployable=deployable, kalman=kalman)
     if len(ws.y) == 0:
         raise ValueError(f"no usable windows in {folder} (check phases, trim_ms and purity_threshold)")
 

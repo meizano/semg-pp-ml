@@ -14,8 +14,10 @@ import numpy as np
 import pytest
 
 from semg_pp_ml.preprocessing.deployable import (
-    ADC_MID, DeployableFilter, FeatureStream, filter_recording, window_features,
+    ADC_MID, DeployableFilter, FeatureStream, KalmanParams, filter_recording, window_features,
 )
+
+KALMAN = KalmanParams()
 
 FS = 1000
 TOL = 1e-4
@@ -42,12 +44,15 @@ def _compile_harness(tmp_path: Path) -> Path:
 
 
 def _run_harness(exe: Path, raw: np.ndarray, tmp_path: Path, window=200, step=100,
-                 zc_thr=0.01, ssc_thr=0.01):
+                 zc_thr=0.01, ssc_thr=0.01, kalman=None):
     raw_bin = tmp_path / "raw.bin"
     raw.astype("<u2").tofile(raw_bin)
     out_f, out_feat = tmp_path / "filtered.txt", tmp_path / "features.txt"
-    subprocess.run([str(exe), str(raw_bin), str(out_f), str(out_feat), str(window), str(step),
-                    str(zc_thr), str(ssc_thr)], check=True)
+    args = [str(exe), str(raw_bin), str(out_f), str(out_feat), str(window), str(step),
+            str(zc_thr), str(ssc_thr)]
+    if kalman is not None:
+        args += [str(kalman.q), str(kalman.r)]
+    subprocess.run(args, check=True)
     filtered = np.loadtxt(out_f).reshape(len(raw), 6)
     feats = np.loadtxt(out_feat).reshape(-1, 6, 5)
     return filtered, feats
@@ -55,20 +60,22 @@ def _run_harness(exe: Path, raw: np.ndarray, tmp_path: Path, window=200, step=10
 
 # ------------------------------------------------------------------ golden
 
-def test_filter_matches_cpp_firmware_code(tmp_path):
+@pytest.mark.parametrize("kalman", [None, KALMAN], ids=["no_kalman", "kalman"])
+def test_filter_matches_cpp_firmware_code(tmp_path, kalman):
     exe = _compile_harness(tmp_path)
     raw = _recording()
-    cpp, _ = _run_harness(exe, raw, tmp_path)
-    py = filter_recording(raw, FS)
+    cpp, _ = _run_harness(exe, raw, tmp_path, kalman=kalman)
+    py = filter_recording(raw, FS, kalman=kalman)
     err = np.max(np.abs(py - cpp))
     assert err < TOL, f"max filtered error {err:.3g}"
 
 
-def test_window_features_match_cpp_firmware_code(tmp_path):
+@pytest.mark.parametrize("kalman", [None, KALMAN], ids=["no_kalman", "kalman"])
+def test_window_features_match_cpp_firmware_code(tmp_path, kalman):
     exe = _compile_harness(tmp_path)
     raw = _recording()
-    cpp_filtered, cpp_feats = _run_harness(exe, raw, tmp_path)
-    py = filter_recording(raw, FS)
+    cpp_filtered, cpp_feats = _run_harness(exe, raw, tmp_path, kalman=kalman)
+    py = filter_recording(raw, FS, kalman=kalman)
     W, S = 200, 100
     starts = range(0, len(raw) - W + 1, S)
     assert len(starts) == len(cpp_feats)
@@ -88,6 +95,28 @@ def test_streaming_equals_batch():
     f = DeployableFilter(FS)
     chunks = [f.process(raw[i:i + 137]) for i in range(0, len(raw), 137)]
     assert np.allclose(np.vstack(chunks), batch, atol=1e-12)
+
+
+def test_kalman_streaming_equals_batch():
+    raw = _recording(n=1500)
+    batch = filter_recording(raw, FS, kalman=KALMAN)
+    f = DeployableFilter(FS, kalman=KALMAN)
+    chunks = [f.process(raw[i:i + 137]) for i in range(0, len(raw), 137)]
+    assert np.allclose(np.vstack(chunks), batch, atol=1e-12)
+
+
+def test_kalman_is_off_by_default():
+    raw = _recording(n=800)
+    assert np.array_equal(filter_recording(raw, FS), filter_recording(raw, FS, kalman=None))
+    assert not np.allclose(filter_recording(raw, FS), filter_recording(raw, FS, kalman=KALMAN))
+
+
+def test_kalman_smooths_white_noise():
+    rng = np.random.default_rng(11)
+    raw = np.clip(np.round(ADC_MID + rng.normal(0, 60, size=(4000, 6))), 0, 4095).astype(np.uint16)
+    plain = filter_recording(raw, FS)[1000:]
+    smooth = filter_recording(raw, FS, kalman=KALMAN)[1000:]
+    assert np.std(smooth) < np.std(plain)
 
 
 def test_causal_output_does_not_depend_on_future_samples():

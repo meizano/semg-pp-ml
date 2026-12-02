@@ -86,6 +86,18 @@ def test_deployable_route_filters_and_labels_method(folder):
     assert not np.allclose(dep["X_tr"], raw["X_tr"])  # the filter changed the signal
 
 
+def test_deployable_kalman_route_adds_kalman_step(folder):
+    cfg = ExperimentConfig()
+    cfg.dataset.source = "acquisition"
+    cfg.dataset.root = folder
+    cfg.dataset.acquisition = SETTINGS
+    dep = prepare_dataset_for_prep(cfg, "deployable")
+    kal = prepare_dataset_for_prep(cfg, "deployable_kalman")
+    assert kal["method"] == "deployable_kalman"
+    assert kal["X_tr"].shape == dep["X_tr"].shape
+    assert not np.allclose(kal["X_tr"], dep["X_tr"])
+
+
 def test_deployable_is_rejected_for_ninapro_data():
     from semg_pp_ml.preprocessing.filters import apply_preprocessing
     from semg_pp_ml.config.models import PreprocessingConfig

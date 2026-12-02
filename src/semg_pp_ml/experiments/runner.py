@@ -24,6 +24,7 @@ from ..metrics.classification import compute_all_classification_metrics
 from ..models.registry import (
     build_model, count_params, is_classical_model, merge_hyperparameters, save_model,
 )
+from ..preprocessing.deployable import KalmanParams
 from ..preprocessing.pipeline import PreprocessingPipeline
 from ..visualization.confusion import plot_confusion_matrix
 from ..visualization.training import plot_training_curves
@@ -67,15 +68,18 @@ def prepare_dataset_for_prep(
     """
     config = config.model_copy(deep=True)
     if config.dataset.source == "acquisition":
-        # Acquisition data: "raw" (ADC counts) or "deployable" (causal device filter).
+        # Acquisition data: "raw" (ADC counts), "deployable" (causal device filter) or
+        # "deployable_kalman" (the same plus the optional Kalman step).
         # Any other method is not applied and is reported as raw.
-        deployable = prep_method == "deployable"
-        if prep_method not in ("raw", "deployable"):
-            print(f"[NOTE] dataset.source=acquisition supports 'raw' and 'deployable'; "
-                  f"'{prep_method}' is not applied and is reported as 'raw'.")
-        method = label or ("deployable" if deployable else "raw")
+        deployable = prep_method in ("deployable", "deployable_kalman")
+        if prep_method not in ("raw", "deployable", "deployable_kalman"):
+            print(f"[NOTE] dataset.source=acquisition supports 'raw', 'deployable' and "
+                  f"'deployable_kalman'; '{prep_method}' is not applied and is reported as 'raw'.")
+        kalman = KalmanParams() if prep_method == "deployable_kalman" else None
+        method = label or (prep_method if deployable else "raw")
         return prepare_acquisition_dataset(
-            config.dataset.root, config.dataset.acquisition, method=method, deployable=deployable)
+            config.dataset.root, config.dataset.acquisition, method=method,
+            deployable=deployable, kalman=kalman)
     config.preprocessing.method = prep_method
     prep_data = PreprocessingPipeline(config).prepare_for_training(method=prep_method)
     if label is not None:

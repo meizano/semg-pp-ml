@@ -205,11 +205,12 @@ def make_windows(labelled: pd.DataFrame, cfg: AcquisitionConfig) -> WindowSet:
     return WindowSet(X=X, y=np.asarray(ys, dtype=int), meta=meta)
 
 
-def apply_deployable_filter(df: pd.DataFrame, fs: int) -> pd.DataFrame:
+def apply_deployable_filter(df: pd.DataFrame, fs: int, kalman=None) -> pd.DataFrame:
     """Replace raw ADC columns with the causal device filter output (normalised units).
 
     Each session file is one continuous stream, so it is filtered from a fresh state
-    per file, the same way the firmware starts after a reset.
+    per file, the same way the firmware starts after a reset. ``kalman`` (a
+    ``KalmanParams``) adds the optional Kalman step.
     """
     from ..preprocessing.deployable import DeployableFilter
 
@@ -217,20 +218,21 @@ def apply_deployable_filter(df: pd.DataFrame, fs: int) -> pd.DataFrame:
     out[RAW_COLS] = out[RAW_COLS].astype(np.float64)
     for _, idx in out.groupby(["participant_id", "session_id"], sort=False).groups.items():
         rows = out.loc[idx].sort_values("sample_index")
-        out.loc[rows.index, RAW_COLS] = DeployableFilter(fs).process(rows[RAW_COLS].to_numpy())
+        out.loc[rows.index, RAW_COLS] = DeployableFilter(fs, kalman=kalman).process(rows[RAW_COLS].to_numpy())
     return out
 
 
 def load_windows(folder: Union[str, Path], cfg: AcquisitionConfig,
                  gesture_order: Optional[Sequence[str]] = None,
-                 deployable: bool = False) -> Tuple[WindowSet, Dict[str, int]]:
+                 deployable: bool = False, kalman=None) -> Tuple[WindowSet, Dict[str, int]]:
     """Read, label and window a folder of semg-acquisition CSV files.
 
-    ``deployable=True`` runs the causal device filter on each session first.
+    ``deployable=True`` runs the causal device filter on each session first (with the
+    Kalman step when ``kalman`` is given).
     """
     df = read_dataset(folder)
     if deployable:
-        df = apply_deployable_filter(df, cfg.fs)
+        df = apply_deployable_filter(df, cfg.fs, kalman=kalman)
     labelled = label_samples(df, cfg)
     labelled, mapping = to_int_labels(labelled, gesture_order)
     return make_windows(labelled, cfg), mapping

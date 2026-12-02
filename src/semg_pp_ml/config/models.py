@@ -127,6 +127,7 @@ PreprocessingMethod = Literal[
     "wavelet",
     "notch",
     "deployable",  # causal filter chain of the device (acquisition data only)
+    "deployable_kalman",  # deployable + optional scalar Kalman step (acquisition data only)
 ]
 
 # Methods that cannot run on the device. butterworth, butterworth_kalman and notch use

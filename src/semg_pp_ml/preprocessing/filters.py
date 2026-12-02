@@ -180,7 +180,7 @@ def get_filter(method: str) -> PreprocessingFilter:
 
 def apply_preprocessing(emg: np.ndarray, fs: int, method: str, config: PreprocessingConfig) -> np.ndarray:
     """Apply preprocessing method to EMG data."""
-    if method == "deployable":
+    if method in ("deployable", "deployable_kalman"):
         raise ValueError("'deployable' applies to acquisition data (dataset.source = acquisition) only")
     filter_fn = get_filter(method)
     return filter_fn(emg, fs, config)

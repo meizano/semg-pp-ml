@@ -9,14 +9,15 @@ Values are in normalised units: ADC counts minus mid-scale (2048), divided by 20
 The golden test in ``tests/test_deployable.py`` checks this module against the C++
 build of the header on the same recording.
 
-Not in the firmware yet: the scalar Kalman step listed in the plan. It is not added
-here until the decision on where it runs (device or host) is made.
+Optional: a scalar Kalman step (random-walk model) after the band-pass chain, enabled
+by passing ``KalmanParams``. Off by default. The same step is in ``emg_dsp.h``
+(``ChannelFilter::setKalman``), and the golden test checks both settings.
 """
 from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Tuple
+from typing import Optional, Tuple
 
 import numpy as np
 from scipy.signal import sosfilt
@@ -56,20 +57,38 @@ def deployable_sos(fs: float = FS_DEFAULT) -> np.ndarray:
     ])
 
 
+@dataclass(frozen=True)
+class KalmanParams:
+    """Scalar random-walk Kalman step, per channel, in normalised units.
+
+    ``q`` is the process noise variance and ``r`` the measurement noise variance.
+    The defaults are a starting point (steady gain about 0.27) and should be tuned on
+    the acquisition data, not taken from the NinaPro ``KalmanConfig``.
+    """
+    q: float = 1e-4
+    r: float = 1e-3
+
+
 class DeployableFilter:
     """Causal filter for 6 channels, with state kept between calls (streaming).
 
     ``process`` on the whole recording gives the same output as calling it on
-    chunks one after another.
+    chunks one after another. Pass ``kalman=KalmanParams()`` to add the Kalman step.
     """
 
-    def __init__(self, fs: float = FS_DEFAULT, n_channels: int = 6):
+    def __init__(self, fs: float = FS_DEFAULT, n_channels: int = 6,
+                 kalman: Optional[KalmanParams] = None):
         self.sos = deployable_sos(fs)
         self.n_channels = n_channels
+        self.kalman = kalman
         self._zi: np.ndarray | None = None  # shape (3, n_channels, 2)
+        self._kx: np.ndarray | None = None  # Kalman state, shape (n_channels,)
+        self._kp: np.ndarray | None = None  # Kalman variance, shape (n_channels,)
 
     def reset(self) -> None:
         self._zi = None
+        self._kx = None
+        self._kp = None
 
     def process(self, raw: np.ndarray) -> np.ndarray:
         """Filter raw ADC counts of shape (N, n_channels). Returns normalised units."""
@@ -91,12 +110,32 @@ class DeployableFilter:
             for s in range(3):
                 y[:, c], zf = sosfilt(self.sos[s:s + 1], y[:, c], zi=zc[s:s + 1].reshape(1, 2))
                 zc[s] = zf.reshape(2)
-        return y / ADC_MID
+        return self._kalman(y / ADC_MID)
+
+    def _kalman(self, z: np.ndarray) -> np.ndarray:
+        """Scalar Kalman step per channel on normalised samples (no-op when disabled)."""
+        if self.kalman is None:
+            return z
+        q, r = self.kalman.q, self.kalman.r
+        if self._kx is None:  # first sample primes the state, as the firmware does
+            self._kx = z[0].copy()
+            self._kp = np.full(self.n_channels, r)
+        out = np.empty_like(z)
+        x, p = self._kx, self._kp
+        for n in range(len(z)):
+            p = p + q
+            k = p / (p + r)
+            x = x + k * (z[n] - x)
+            p = (1.0 - k) * p
+            out[n] = x
+        self._kx, self._kp = x, p
+        return out
 
 
-def filter_recording(raw: np.ndarray, fs: float = FS_DEFAULT) -> np.ndarray:
+def filter_recording(raw: np.ndarray, fs: float = FS_DEFAULT,
+                     kalman: Optional[KalmanParams] = None) -> np.ndarray:
     """Filter one whole recording from a fresh state. Normalised units."""
-    return DeployableFilter(fs, n_channels=np.asarray(raw).shape[1]).process(raw)
+    return DeployableFilter(fs, n_channels=np.asarray(raw).shape[1], kalman=kalman).process(raw)
 
 
 # ----------------------------------------------------------------- features
