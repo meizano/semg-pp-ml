@@ -45,7 +45,7 @@ from .graph import (
 from .embedded import (
     EMBEDDED_MODELS,
     EMBEDDED_NAMES,
-    create_tiny_mlp,
+    create_tiny_feature_mlp,
     create_tiny_cnn,
 )
 from .conversion import (
@@ -116,7 +116,7 @@ __all__ = [
     # Embedded
     "EMBEDDED_MODELS",
     "EMBEDDED_NAMES",
-    "create_tiny_mlp",
+    "create_tiny_feature_mlp",
     "create_tiny_cnn",
     # Conversion
     "convert_to_onnx",

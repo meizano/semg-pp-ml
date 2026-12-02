@@ -106,7 +106,7 @@ semg train --set training.epochs=5 --set model.svm.C=3 --set preprocessing.metho
 | `tcn_filters`, `tcn_kernel_size`, `tcn_dilations` | `64`, `3`, `[1, 2, 4, 8, 16]` | Temporal convolution network. |
 | `transformer_heads`, `transformer_ff_dim`, `attention_key_dim` | `4`, `128`, `64` | Transformer block. |
 | `mlp_units_1`, `mlp_units_2` | `256`, `128` | Keras-style MLP sizes. |
-| `tiny_mlp_units`, `tiny_cnn_filters`, `tiny_cnn_kernels` | `[48, 24]`, `[16, 8]`, `[5, 3]` | Small models for microcontrollers. |
+| `tiny_feature_mlp_units`, `tiny_cnn_filters`, `tiny_cnn_kernels` | `[32, 16]`, `[16, 8]`, `[5, 3]` | Small models for microcontrollers (Model A and B). |
 
 ### Top level
 

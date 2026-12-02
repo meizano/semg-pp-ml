@@ -37,7 +37,7 @@ MODEL_CATEGORIES = {
     'Deep Learning': ['mlp', 'cnn1d', 'cnn2d', 'rnn', 'lstm', 'bilstm', 'gru', 'gru_lstm', 'cnn_rnn', 'cnn_lstm', 'tcn'],
     'Transformer': ['transformer', 'cnn_transformer', 'mafn', 'msemg'],
     'Graph': ['gcn', 'gat'],
-    'Embedded': ['tiny_mlp', 'tiny_cnn'],
+    'Embedded': ['tiny_feature_mlp', 'tiny_cnn'],
 }
 
 # Models that need 2D input (flattened)
@@ -48,7 +48,7 @@ PROBABILISTIC_MODELS = {
     'svm', 'rf', 'knn', 'lda', 'nb', 'mlp_sklearn',
     'mlp', 'cnn1d', 'cnn2d', 'rnn', 'lstm', 'bilstm', 'gru', 'gru_lstm',
     'cnn_rnn', 'cnn_lstm', 'tcn', 'transformer', 'cnn_transformer', 'mafn', 'msemg', 'gcn', 'gat',
-    'tiny_mlp', 'tiny_cnn'
+    'tiny_feature_mlp', 'tiny_cnn'
 }
 
 
@@ -189,7 +189,7 @@ DEFAULT_HYPERPARAMETERS = {
     'gat': {'dense_units': 128, 'transformer_heads': 4},
 
     # Embedded
-    'tiny_mlp': {'tiny_mlp_units': [48, 24]},
+    'tiny_feature_mlp': {'tiny_feature_mlp_units': [32, 16]},
     'tiny_cnn': {'tiny_cnn_filters': [16, 8], 'tiny_cnn_kernels': [5, 3]},
 }
 

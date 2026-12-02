@@ -72,7 +72,7 @@ model:
   transformer_heads: 4
   transformer_ff_dim: 128
   attention_key_dim: 64
-  tiny_mlp_units: [48, 24]
+  tiny_feature_mlp_units: [32, 16]
   tiny_cnn_filters: [16, 8]
   tiny_cnn_kernels: [5, 3]
 

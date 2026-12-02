@@ -202,7 +202,7 @@ class ModelHyperparameters(_Base):
     mlp_units_2: int = 128
 
     # Embedded/Tiny models
-    tiny_mlp_units: List[int] = Field(default_factory=lambda: [48, 24])
+    tiny_feature_mlp_units: List[int] = Field(default_factory=lambda: [32, 16])
     tiny_cnn_filters: List[int] = Field(default_factory=lambda: [16, 8])
     tiny_cnn_kernels: List[int] = Field(default_factory=lambda: [5, 3])
 

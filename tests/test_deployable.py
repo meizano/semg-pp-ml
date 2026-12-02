@@ -179,3 +179,15 @@ def test_feature_stream_reset_clears_state():
         s.push(v)
     s.reset()
     assert s.n == 0 and np.all(s.features() == 0)
+
+
+def test_batch_features_match_streaming_features():
+    from semg_pp_ml.preprocessing.deployable import batch_features, FEATURE_ZC_THR, FEATURE_SSC_THR
+    rng = np.random.default_rng(3)
+    X = rng.normal(0, 0.05, size=(4, 200, 6))
+    X[1, 50:60] = 0.0  # a flat run
+    fast = batch_features(X)
+    for n in range(X.shape[0]):
+        for c in range(6):
+            slow = window_features(X[n, :, c], zc_thr=FEATURE_ZC_THR, ssc_thr=FEATURE_SSC_THR)
+            assert np.allclose(fast[n, c * 5:(c + 1) * 5], slow, atol=1e-9)

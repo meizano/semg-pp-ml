@@ -97,6 +97,47 @@ def test_report_is_consistent(exported):
     _, report = exported
     assert 0.0 <= report["accuracy_int8"] <= 1.0
     assert report["params"] > 0 and report["macs_per_window"] > 0
-    assert report["window_shape"] == [200, 6]
+    assert report["device_input_shape"] == [200, 6]
     assert report["quant"]["input_scale"] > 0
     assert report["arena_bytes"].startswith("not measured")
+
+
+@pytest.fixture(scope="module")
+def exported_features(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("acq_export_feat")
+    write_synthetic_dataset(folder, participants=2, sessions=2, blocks=2, fs=FS,
+                            prep_ms=200, action_ms=400, rest_ms=300, transition_ms=0, seed=6)
+    cfg = ExperimentConfig()
+    cfg.dataset.source = "acquisition"
+    cfg.dataset.root = folder
+    cfg.dataset.acquisition = SETTINGS
+    cfg.training.epochs = 2
+    cfg.training.patience = 0
+    out = folder / "export"
+    report = export_tinyml(cfg, "tiny_feature_mlp", "deployable", out, n_test_vectors=5)
+    return out, report
+
+
+def test_feature_model_exports_30_inputs(exported_features):
+    out, report = exported_features
+    assert report["input"] == "features" and report["device_input_shape"] == [30]
+    pre = (out / "preproc_params.h").read_text()
+    assert "INPUT_IS_FEATURES = true" in pre and "NUM_INPUTS      = 30" in pre
+    tv = (out / "test_vectors.h").read_text()
+    assert "TV_INPUTS = 30;" in tv and "TV_INPUT[TV_COUNT][TV_INPUTS]" in tv
+    assert report["params"] == 30 * 32 + 32 + 32 * 16 + 16 + 16 * 13 + 13
+
+
+def test_feature_model_headers_compile_as_cpp(exported_features, tmp_path):
+    import shutil
+    import subprocess
+    gxx = shutil.which("g++")
+    if gxx is None:
+        pytest.skip("g++ not available")
+    out, _ = exported_features
+    src = tmp_path / "check.cpp"
+    src.write_text('#include "model_data.h"\n#include "preproc_params.h"\n#include "test_vectors.h"\n'
+                   "int main() { return g_model_data_len > 0 && TV_INPUTS == 30 ? 0 : 1; }\n")
+    subprocess.run([gxx, "-std=c++11", "-Wall", f"-I{out}", str(src), "-o", str(tmp_path / "check")],
+                   check=True)
+    assert subprocess.run([str(tmp_path / "check")]).returncode == 0

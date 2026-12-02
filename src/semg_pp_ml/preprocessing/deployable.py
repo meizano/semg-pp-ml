@@ -199,3 +199,28 @@ def window_features(y: np.ndarray, zc_thr: float = 0.0, ssc_thr: float = 0.0) ->
     for v in np.asarray(y, dtype=np.float64).ravel():
         s.push(v)
     return s.features()
+
+
+FEATURE_ZC_THR = 0.01   # dead zones used by the device (normalised units)
+FEATURE_SSC_THR = 0.01
+
+
+def batch_features(X: np.ndarray, zc_thr: float = FEATURE_ZC_THR,
+                   ssc_thr: float = FEATURE_SSC_THR) -> np.ndarray:
+    """Features for many windows at once, same definitions as FeatureStream.
+
+    ``X`` is (N, WINDOW, CHANNELS) of filtered, normalised values. Returns (N, CHANNELS * 5),
+    channel-major: for each channel [MAV, RMS, WL, ZC, SSC] (the device's order).
+    """
+    X = np.asarray(X, dtype=np.float64)
+    a, b = X[:, :-1, :], X[:, 1:, :]
+    d = b - a                                           # first differences
+    mav = np.mean(np.abs(X), axis=1)
+    rms = np.sqrt(np.mean(X * X, axis=1))
+    wl = np.sum(np.abs(d), axis=1)
+    zc = np.sum((a * b < 0) & (np.abs(d) >= zc_thr), axis=1).astype(np.float64)
+    d1, d2 = d[:, :-1, :], d[:, 1:, :]
+    ssc = np.sum((d1 * d2 < 0) & ((np.abs(d2) >= ssc_thr) | (np.abs(d1) >= ssc_thr)),
+                 axis=1).astype(np.float64)
+    feats = np.stack([mav, rms, wl, zc, ssc], axis=2)   # (N, C, 5)
+    return feats.reshape(X.shape[0], -1)

@@ -109,3 +109,11 @@ def test_deployable_is_rejected_for_ninapro_data():
 def test_offline_only_methods_are_tagged():
     from semg_pp_ml.config.models import OFFLINE_ONLY_METHODS
     assert {"butterworth", "butterworth_kalman", "notch", "vmd", "wavelet"} == set(OFFLINE_ONLY_METHODS)
+
+
+def test_feature_representation_gives_30_scaled_features(folder):
+    from semg_pp_ml.data.acquisition_dataset import prepare_acquisition_dataset
+    data = prepare_acquisition_dataset(folder, SETTINGS, method="deployable", deployable=True,
+                                       representation="features")
+    assert data["X_tr"].shape[1:] == (30,) and data["X_te"].shape[1:] == (30,)
+    assert np.allclose(data["X_tr"].mean(axis=0), 0, atol=1e-4)

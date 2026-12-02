@@ -10,7 +10,7 @@ All model names below are accepted by `--model` and `model.type`.
 | Deep learning | `mlp`, `cnn1d`, `cnn2d`, `rnn`, `lstm`, `bilstm`, `gru`, `gru_lstm`, `cnn_rnn`, `cnn_lstm`, `tcn` | `dl` |
 | Transformer | `transformer`, `cnn_transformer`, `mafn`, `msemg` | `dl` |
 | Graph | `gcn`, `gat` | `dl` |
-| Embedded (TinyML) | `tiny_mlp`, `tiny_cnn` | `dl` |
+| Embedded (TinyML) | `tiny_feature_mlp`, `tiny_cnn` | `dl` |
 
 Classical models run without PyTorch. Install the `dl` extra for everything else:
 

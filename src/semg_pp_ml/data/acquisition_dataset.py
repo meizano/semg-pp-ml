@@ -17,6 +17,7 @@ import numpy as np
 from sklearn.preprocessing import LabelEncoder
 
 from ..config.models import AcquisitionSettings
+from ..preprocessing.deployable import batch_features
 from .acquisition_loader import AcquisitionConfig, fit_scaler, load_windows
 
 
@@ -33,7 +34,7 @@ def to_acquisition_config(settings: AcquisitionSettings) -> AcquisitionConfig:
 
 def prepare_acquisition_dataset(folder: Union[str, Path], settings: AcquisitionSettings,
                                 method: str = "raw", deployable: bool = False,
-                                kalman=None) -> Dict[str, Any]:
+                                kalman=None, representation: str = "window") -> Dict[str, Any]:
     """Read, label and window the CSV folder, split by repetition, scale, one-hot encode.
 
     The held-out test set is one repetition of every gesture (all participants and
@@ -58,6 +59,13 @@ def prepare_acquisition_dataset(folder: Union[str, Path], settings: AcquisitionS
 
     X_tr_raw, y_tr_raw = ws.X[train_mask], ws.y[train_mask]
     X_te_raw, y_te_raw = ws.X[test_mask], ws.y[test_mask]
+    if representation == "features":
+        # Model A input: 30 device features per window, computed before scaling.
+        if not deployable:
+            raise ValueError("feature input needs the deployable filter (normalised units)")
+        X_tr_raw, X_te_raw = batch_features(X_tr_raw), batch_features(X_te_raw)
+    elif representation != "window":
+        raise ValueError(f"unknown representation: {representation}")
 
     scaler = fit_scaler(X_tr_raw)
     X_tr = scaler.apply(X_tr_raw).astype(np.float32)
