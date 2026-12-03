@@ -35,8 +35,9 @@ Settings used by NinaPro: 6 channels `[3, 4, 5, 11, 12, 13]`, 6 classes `[0..5]`
 | Run | Subjects | Model | Prep | Epochs | Held-out accuracy (A3) |
 |---|---|---|---|---|---|
 | Smoke test | 1-2 | tiny_cnn | raw | 5 | 65.85% |
+| Full run | 1-10 (train A1/A2, test A3) | tiny_cnn | raw | 30 max (stopped at 19, patience 15) | 66.10% (F1 0.575) |
 
-The smoke test is only a check that the pipeline runs. It is not a benchmark result.
+The smoke test is only a check that the pipeline runs. The full run is the first NinaPro result for this pipeline: 45.7 M training samples, 5.3 M evaluation samples, 1134 parameters, 201 s of training. No files were skipped. F1 is the value the metrics module reports (0.575); precision 0.583, recall 0.661.
 
 Loaded for that run: 9.2 M training samples (4 files), 1.06 M evaluation samples (2 files).
 
