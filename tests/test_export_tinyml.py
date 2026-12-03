@@ -6,7 +6,6 @@ because 2 epochs on synthetic data is not a meaningful accuracy.
 """
 import re
 
-import numpy as np
 import pytest
 
 from semg_pp_ml.config.models import AcquisitionSettings, ExperimentConfig

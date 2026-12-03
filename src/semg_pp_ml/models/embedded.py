@@ -8,7 +8,7 @@ Embedded/TinyML models (PyTorch) for edge deployment (nRF52840).
 from __future__ import annotations
 
 from typing import Tuple, Dict, Any
-import torch
+
 import torch.nn as nn
 from .deep_learning import PyTorchModelWrapper
 
