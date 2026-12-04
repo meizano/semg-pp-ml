@@ -1,5 +1,7 @@
 # Software description: semg-pp-ml
 
+Bahasa Indonesia: [DESKRIPSI_PERANGKAT_LUNAK.md](DESKRIPSI_PERANGKAT_LUNAK.md)
+
 ## 1. Identification
 
 | Item | Value |

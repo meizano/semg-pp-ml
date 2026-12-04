@@ -1,5 +1,7 @@
 # User manual: semg-pp-ml
 
+Bahasa Indonesia: [MANUAL_PENGGUNA.md](MANUAL_PENGGUNA.md)
+
 Step-by-step guide for installing the package, running experiments, and exporting a model for the device. The full reference is in the other pages of this folder (see section 9).
 
 ## 1. Install
