@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Iterator, List, Optional, Sequence, Tuple, Union
 
+from .gesture_codes import to_gesture_code
 import numpy as np
 import pandas as pd
 
@@ -66,7 +67,7 @@ def read_session_csv(path: Union[str, Path]) -> pd.DataFrame:
             df[col] = ""
         df[col] = df[col].fillna("").astype(str)
         df.loc[df[col] == "", col] = path.stem
-    df["gesture"] = df["gesture"].fillna("").astype(str)
+    df["gesture"] = df["gesture"].fillna("").astype(str).map(to_gesture_code)
     df["phase"] = df["phase"].astype(str).str.upper()
     df["is_transition"] = df["is_transition"].fillna(0).astype(int)
     return df.sort_values("sample_index", kind="stable").reset_index(drop=True)

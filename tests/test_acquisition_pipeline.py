@@ -117,3 +117,13 @@ def test_feature_representation_gives_30_scaled_features(folder):
                                        representation="features")
     assert data["X_tr"].shape[1:] == (30,) and data["X_te"].shape[1:] == (30,)
     assert np.allclose(data["X_tr"].mean(axis=0), 0, atol=1e-4)
+
+
+def test_gesture_names_map_to_p_codes():
+    from semg_pp_ml.data.gesture_codes import GESTURE_CODES, to_gesture_code
+    assert len(GESTURE_CODES) == 12
+    assert sorted(set(GESTURE_CODES.values()), key=lambda c: int(c[1:])) == [f"P{i}" for i in range(1, 13)]
+    assert to_gesture_code("Telunjuk Atas") == "P1"
+    assert to_gesture_code("  Kelingking Bawah ") == "P12"
+    assert to_gesture_code("P5") == "P5"  # already a code: unchanged
+    assert to_gesture_code("rest") == "rest"
