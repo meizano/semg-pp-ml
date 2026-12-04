@@ -11,8 +11,8 @@
 | Part of | Thesis "Machine Learning-Based sEMG Finger-Palm Gesture Classification for One-Handed Mixed Reality Text Input" (Universiti Teknikal Malaysia Melaka) |
 | Language | Python 3.10 or later |
 | Repository | https://github.com/meizano/semg-pp-ml |
-| Copyright holder | [Name of copyright holder, to be filled in] |
-| License | [To be decided. The README mentions MIT, but no LICENSE file is in the repository.] |
+| Copyright holder | Meizano |
+| License | To be provided later. |
 
 ## 2. Functions
 
@@ -78,7 +78,7 @@
 ## 8. Authorship and development
 
 - Written by the project author and developed with AI assistance (Claude, by Anthropic). The author reviewed the code and the tests. The git history is the authoritative record.
-- Copyright holder: [Name, to be filled in]. Date of first release: [to be filled in].
+- Copyright holder: Meizano. Date of first release: 2026.
 
 ## 9. Related software
 
